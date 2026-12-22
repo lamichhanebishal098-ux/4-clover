@@ -5,7 +5,7 @@ A simple and interactive website that shows live weather, 7-day forecasts, and c
 
 The project uses live weather data from Open-Meteo and historical climate data from NASA POWER.
 
-## 🌦️ Features
+##  Features
 
 - Interactive map of all 77 districts of Nepal.
 - View live temperature of each district.
@@ -22,7 +22,7 @@ The project uses live weather data from Open-Meteo and historical climate data f
 - Automatic weather updates every 15 minutes.
 - Offline support using saved weather data.
 
-## 🛠️ Technologies Used
+## Technologies Used
 
 - HTML
 - CSS
@@ -35,7 +35,7 @@ The project uses live weather data from Open-Meteo and historical climate data f
 
 **Note:** This project does not require Node.js, Python, or external JavaScript libraries.
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 nepal-weather-climate/
@@ -57,7 +57,7 @@ nepal-weather-climate/
 └── README.md
 ```
 
-## 🚀 How to Run
+##  How to Run
 
 ### Method 1: Directly Open
 
@@ -80,7 +80,7 @@ Now open this link in your browser:
 http://localhost:8080
 ```
 
-## 🌍 Data Sources
+## Data Sources
 
 This project uses the following data sources:
 
@@ -91,7 +91,7 @@ This project uses the following data sources:
 | NASA POWER | Historical climate data (2001–2025) |
 | LocalBoundaries / OKNP | District boundary map |
 
-## 📊 Climate Information
+## Climate Information
 
 The dashboard provides:
 
@@ -104,7 +104,7 @@ The dashboard provides:
 - Köppen climate classification.
 - District and provincial climate comparisons.
 
-## ⚠️ Limitations
+## Limitations
 
 - Climate values are estimates from satellite and reanalysis data.
 - They are not direct measurements from official weather stations.
@@ -112,7 +112,7 @@ The dashboard provides:
 - Internet is required for live weather updates.
 - Offline mode uses previously saved weather data.
 
-## 🔄 Update Database
+## Update Database
 
 To regenerate the district and climate database, run:
 
@@ -126,12 +126,12 @@ To regenerate the district map, run:
 powershell -ExecutionPolicy Bypass -File scripts\build-map.ps1
 ```
 
-## 🎯 Project Goal
+## Project Goal
 
 The main goal of this project is to make weather and climate information easily available for all 77 districts of Nepal.
 
 It helps users understand current weather, rainfall patterns, temperature changes, and climate differences across Nepal.
 
-## ❤️ Made for Nepal 🇳🇵
+## Made for Nepal 🇳🇵
 
 **Nepal Weather & Climate — District-wise Dashboard**
