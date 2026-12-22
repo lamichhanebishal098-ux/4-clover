@@ -1,5 +1,5 @@
 
-# 🇳🇵 Nepal Weather & Climate Dashboard
+#  Nepal Weather & Climate Dashboard
 
 A simple and interactive website that shows live weather, 7-day forecasts, and climate information for all **77 districts of Nepal**.
 
@@ -132,6 +132,6 @@ The main goal of this project is to make weather and climate information easily 
 
 It helps users understand current weather, rainfall patterns, temperature changes, and climate differences across Nepal.
 
-## Made for Nepal 🇳🇵
+## Made for Nepal
 
 **Nepal Weather & Climate — District-wise Dashboard**
