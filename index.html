@@ -45,6 +45,7 @@
         <button class="tab active" data-tab="dashboard" type="button">Weather &amp; Map</button>
         <button class="tab" data-tab="directory" type="button">All 77 Districts</button>
         <button class="tab" data-tab="atlas" type="button">Climate Atlas</button>
+        <button class="tab" data-tab="history" type="button">History &amp; Impact</button>
         <button class="tab" data-tab="database" type="button">Database</button>
       </div>
     </nav>
@@ -212,6 +213,121 @@
       </div>
     </section>
 
+    <!-- ============ TAB: HISTORY & IMPACT ============ -->
+    <section id="tab-history" class="tab-panel">
+      <div class="hist-intro">
+        <div>
+          <h2 class="hist-title">Past weather, major disasters, pollution &amp; climate change</h2>
+          <p class="card-desc">Explore 2010–2025 district-wise and year-wise: reanalysis weather during documented events, long-term climate trends, and air quality — then compare how disasters, pollution and climate change intersect.</p>
+        </div>
+        <div class="toolbar">
+          <select id="hist-year" class="input select" aria-label="Filter by year"></select>
+          <select id="hist-district" class="input select" aria-label="Filter by district"></select>
+          <button id="hist-export" class="btn btn-outline" type="button">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="hist-type-bar" id="hist-types" role="group" aria-label="Filter by event type"></div>
+
+      <div class="kpi-grid hist-kpis" id="hist-kpis"></div>
+
+      <div class="hist-main-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>District impact map</h2>
+              <p class="card-desc" id="hist-map-desc">Select an event or district to inspect historical conditions</p>
+            </div>
+            <div class="segmented" id="hist-map-mode" role="group" aria-label="History map colouring">
+              <button type="button" class="seg active" data-mode="rain">Event rainfall</button>
+              <button type="button" class="seg" data-mode="events">Event count</button>
+              <button type="button" class="seg" data-mode="trend">Climate trend</button>
+            </div>
+          </div>
+          <div class="map-stage hist-map-stage" id="hist-map-stage">
+            <svg id="hist-map" viewBox="0 0 800 460" role="img" aria-label="Historical district impact map of Nepal">
+              <defs>
+                <radialGradient id="hist-map-glow" cx="50%" cy="45%" r="65%">
+                  <stop offset="0%" stop-color="#fffbeb"/>
+                  <stop offset="55%" stop-color="#e0f2fe"/>
+                  <stop offset="100%" stop-color="#bae6fd"/>
+                </radialGradient>
+                <filter id="hist-map-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.16"/>
+                </filter>
+              </defs>
+              <rect x="0" y="0" width="800" height="460" fill="url(#hist-map-glow)"/>
+              <g id="hist-map-paths" filter="url(#hist-map-shadow)"></g>
+              <g id="hist-map-markers"></g>
+            </svg>
+            <div class="map-compass" aria-hidden="true"><span>N</span><i></i></div>
+            <div id="hist-map-tooltip" class="map-tooltip hidden"></div>
+          </div>
+          <div class="map-legend" id="hist-legend"></div>
+          <p class="note-box" id="hist-map-note"></p>
+        </div>
+
+        <div class="card hist-events-card">
+          <div class="card-head">
+            <div>
+              <h2>Documented events &amp; episodes</h2>
+              <p class="card-desc" id="hist-event-count">Select an event to see its district weather</p>
+            </div>
+          </div>
+          <div id="hist-event-list" class="hist-event-list"></div>
+        </div>
+      </div>
+
+      <div id="hist-event-detail" class="card hidden"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Year-wise comparison — disasters, pollution &amp; climate change</h2>
+            <p class="card-desc">National annual climate anomalies (NASA POWER / MERRA-2, 2010–2025), curated disaster tolls, and PM2.5 (CAMS, 2023–2025)</p>
+          </div>
+          <div class="chart-legend">
+            <span class="chart-key"><i class="line" style="background:#c81e3a"></i>Temperature anomaly (°C)</span>
+            <span class="chart-key"><i style="background:#38bdf8"></i>Annual rainfall (mm)</span>
+            <span class="chart-key"><i style="background:#f97316"></i>Reported disaster deaths</span>
+            <span class="chart-key"><i class="line" style="background:#7c3aed"></i>PM2.5 (µg/m³)</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="hist-compare-chart"></div>
+        <div class="table-scroll">
+          <table class="data-table compact" id="hist-year-table">
+            <thead>
+              <tr>
+                <th>Year</th><th>Mean T (°C)</th><th>T anomaly</th><th>Rainfall (mm)</th><th>Rain anomaly</th>
+                <th>PM2.5 annual</th><th>PM2.5 winter</th><th>Events</th><th>Disaster deaths</th><th>Flood / landslide</th><th>Pollution</th>
+              </tr>
+            </thead>
+            <tbody id="hist-year-body"></tbody>
+          </table>
+        </div>
+        <p class="note-box">Temperature and rainfall anomalies are relative to each district's 2001–2025 climate normal, averaged across all 77 district headquarters. Death tolls cover only the major events curated here (not a complete disaster inventory). PM2.5 is CAMS reanalysis from 2023 onward. Co-occurrence shows association, not proven causation; earthquakes are tectonic events.</p>
+      </div>
+
+      <div class="card" id="hist-district-card">
+        <div class="card-head">
+          <div>
+            <h2>District history — <span id="hist-district-name">Kathmandu</span></h2>
+            <p class="card-desc">Year-by-year climate, air quality and documented events affecting this district</p>
+          </div>
+          <select id="hist-district-select" class="input select" aria-label="Select district for history"></select>
+        </div>
+        <div class="chart-wrap" id="hist-district-chart"></div>
+        <div class="hist-district-stats" id="hist-district-stats"></div>
+        <div class="hist-district-events" id="hist-district-events"></div>
+        <div class="table-scroll">
+          <table class="data-table compact" id="hist-district-table">
+            <thead><tr><th>Year</th><th>Mean T (°C)</th><th>T anomaly</th><th>Rain (mm)</th><th>Rain anomaly</th><th>PM2.5</th><th>Events affecting district</th></tr></thead>
+            <tbody id="hist-district-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ TAB: DATABASE ============ -->
     <section id="tab-database" class="tab-panel">
       <div class="db-grid">
@@ -257,13 +373,14 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>Live weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Climate normals (2001–2025): <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER / MERRA-2</a> · District names &amp; coordinates: <a href="https://github.com/open-admin-data/nepal-administrative-divisions" target="_blank" rel="noopener">Open Admin Data</a> (CC-BY-4.0) · Boundaries: <a href="https://localboundries.oknp.org/" target="_blank" rel="noopener">LocalBoundaries</a></p>
+      <p>Live weather &amp; air quality: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CAMS) · Climate normals, 2010–2025 trends &amp; daily event weather: <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER / MERRA-2</a> · Major event records: <a href="https://ndrrma.gov.np/" target="_blank" rel="noopener">NDRRMA</a>, <a href="https://reliefweb.int/country/npl" target="_blank" rel="noopener">OCHA / ReliefWeb</a>, <a href="https://dhm.gov.np/" target="_blank" rel="noopener">DHM</a> · District names &amp; coordinates: <a href="https://github.com/open-admin-data/nepal-administrative-divisions" target="_blank" rel="noopener">Open Admin Data</a> (CC-BY-4.0) · Boundaries: <a href="https://localboundries.oknp.org/" target="_blank" rel="noopener">LocalBoundaries</a></p>
       <p class="footer-note">Gridded reanalysis climate (~0.5°) smooths complex mountain terrain; actual local conditions vary strongly with elevation and aspect. Present weather is for each district's administrative centre.</p>
     </div>
   </footer>
 
   <script src="data/nepal-districts.js"></script>
   <script src="data/nepal-map.js"></script>
+  <script src="data/nepal-history.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

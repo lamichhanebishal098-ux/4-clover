@@ -1,0 +1,225 @@
+{
+  "meta": {
+    "title": "Nepal major documented disasters & pollution episodes (2010–2025)",
+    "note": "Curated from NDRRMA, MoHA, DHM, OCHA, IFRC, ReliefWeb and WHO situation reports. A selected inventory of major events, not a complete register of all incidents. Death tolls are reported figures and vary slightly between sources.",
+    "sources": [
+      { "name": "NDRRMA Nepal Disaster Report 2024", "url": "https://ndrrma.gov.np/mediafiles/publications/Nepal_Disaster_Report_Final_2024.pdf" },
+      { "name": "OCHA / ReliefWeb Nepal", "url": "https://reliefweb.int/country/npl" },
+      { "name": "IFRC Nepal Monsoon Floods 2017 Final Report", "url": "https://adore.ifrc.org/Download.aspx?.pdf&FileId=248849" },
+      { "name": "WHO Nepal Earthquake Situation Analysis 2015", "url": "https://www.unocha.org/publications/report/nepal/situation-analysis-nepal-earthquake-15052015" },
+      { "name": "DHM State of the Nepal Climate 2025", "url": "https://dhm.gov.np/uploads/dhm/climateService/1777360855_cde386661a4216e39437.pdf" }
+    ]
+  },
+  "events": [
+    {
+      "id": "E2010-FL", "year": 2010, "start": "2010-06-22", "end": "2010-09-05",
+      "type": "flood", "name": "2010 nationwide monsoon floods & landslides",
+      "deaths": 183, "severity": 3, "climateLink": "high",
+      "scope": "43 districts affected",
+      "summary": "Incessant June–August monsoon rain caused flash floods, river inundation and landslides across all five development regions; over 1,600 families were displaced.",
+      "source": "OCHA / NRCS Situation Report, 6 Sep 2010; ReliefWeb FL-2010-000160-NPL",
+      "sourceUrl": "https://reliefweb.int/disaster/fl-2010-000160-npl",
+      "districts": ["NP0101","NP0102","NP0103","NP0104","NP0105","NP0106","NP0109","NP0114","NP0215","NP0217","NP0219","NP0232","NP0234","NP0320","NP0322","NP0324","NP0327","NP0328","NP0330","NP0331","NP0335","NP0439","NP0440","NP0441","NP0442","NP0443","NP0444","NP0447","NP0546","NP0547","NP0551","NP0555","NP0556","NP0557","NP0558","NP0660","NP0661","NP0664","NP0770","NP0771"]
+    },
+    {
+      "id": "E2015-EQ", "year": 2015, "start": "2015-04-25", "end": "2015-05-12",
+      "type": "earthquake", "name": "Gorkha earthquake (M7.8) & 12 May aftershock (M7.3)",
+      "deaths": 8790, "severity": 3, "climateLink": "low",
+      "scope": "14 crisis-hit, 31 affected districts",
+      "summary": "Tectonic earthquake epicentred at Barpak, Gorkha, with thousands of triggered landslides and avalanches. The deadliest single disaster in Nepal's recorded history; not climate-driven.",
+      "source": "NPC Post-Disaster Needs Assessment 2015; OCHA / WHO",
+      "sourceUrl": "https://www.unocha.org/publications/report/nepal/situation-analysis-nepal-earthquake-15052015",
+      "districts": ["NP0320","NP0321","NP0322","NP0323","NP0324","NP0325","NP0326","NP0327","NP0328","NP0329","NP0330","NP0331","NP0113","NP0436","NP0437","NP0439","NP0440","NP0441","NP0442","NP0546","NP0335","NP0233","NP0234","NP0232","NP0219","NP0218","NP0217","NP0114","NP0109","NP0111"]
+    },
+    {
+      "id": "E2017-FL", "year": 2017, "start": "2017-08-11", "end": "2017-08-14",
+      "type": "flood", "name": "August 2017 monsoon floods & landslides",
+      "deaths": 134, "severity": 3, "climateLink": "high",
+      "scope": "35 districts affected, 1.7 million people",
+      "summary": "Worst monsoon rains in 15 years; the Koshi, Bagmati and Narayani basins flooded Terai districts while landslides blocked hill roads. Around 43,400 houses were destroyed.",
+      "source": "IFRC Final Evaluation, Nepal Monsoon Floods 2017; Nepal Disaster Report 2017",
+      "sourceUrl": "https://adore.ifrc.org/Download.aspx?.pdf&FileId=248849",
+      "districts": ["NP0102","NP0103","NP0104","NP0105","NP0106","NP0108","NP0114","NP0215","NP0216","NP0217","NP0218","NP0219","NP0232","NP0233","NP0234","NP0320","NP0321","NP0323","NP0325","NP0328","NP0330","NP0331","NP0335","NP0439","NP0441","NP0442","NP0447","NP0546","NP0548","NP0549","NP0551","NP0555","NP0556","NP0557","NP0558","NP0653","NP0659","NP0664","NP0771"]
+    },
+    {
+      "id": "E2018-FL", "year": 2018, "start": "2018-07-01", "end": "2018-07-27",
+      "type": "flood", "name": "July 2018 monsoon floods & landslides",
+      "deaths": 90, "severity": 3, "climateLink": "high",
+      "scope": "36 districts affected",
+      "summary": "A month of intense monsoon rain triggered widespread inundation in the Terai and deadly landslides in the hills, including the Timure (Rasuwa) landslide that killed nine.",
+      "source": "MoHA / ReliefWeb ECHO Daily Flash, 4 & 18 July 2018",
+      "sourceUrl": "https://reliefweb.int/report/nepal/nepal-floods-and-landslides-mfd-media-echo-daily-flash-4-july-2018",
+      "districts": ["NP0103","NP0104","NP0105","NP0106","NP0215","NP0216","NP0217","NP0218","NP0219","NP0232","NP0233","NP0234","NP0320","NP0325","NP0326","NP0327","NP0328","NP0329","NP0330","NP0331","NP0335","NP0436","NP0440","NP0442","NP0443","NP0444","NP0447","NP0546","NP0548","NP0549","NP0551","NP0554","NP0555","NP0556","NP0557","NP0558","NP0660","NP0771","NP0772"]
+    },
+    {
+      "id": "E2019-TO", "year": 2019, "start": "2019-03-31", "end": "2019-03-31",
+      "type": "storm", "name": "Bara–Parsa tornado (Nepal's first recorded tornado)",
+      "deaths": 30, "severity": 3, "climateLink": "moderate",
+      "scope": "Bara & Parsa; ~2,500 houses damaged",
+      "summary": "A violent convective windstorm with hail struck eight settlements in Bara and Parsa on 31 March, injuring around 1,150 people and leaving nearly 2,900 families homeless. Confirmed as a tornado by DHM.",
+      "source": "DHM / Small Earth Nepal joint tornado investigation, 2019",
+      "sourceUrl": "https://archive.smallearth.org.np/wp-content/uploads/2019/04/Report-on-Bara-Parsa-Tornado.pdf",
+      "districts": ["NP0233","NP0234"]
+    },
+    {
+      "id": "E2019-FL", "year": 2019, "start": "2019-07-11", "end": "2019-07-15",
+      "type": "flood", "name": "July 2019 monsoon floods & landslides",
+      "deaths": 61, "severity": 2, "climateLink": "high",
+      "scope": "32 districts affected",
+      "summary": "Heavy monsoon rain flooded Terai districts including Parsa, Bara, Rautahat, Sarlahi, Dhanusa and Mahottari, with 29 people missing and extensive rice-crop damage.",
+      "source": "Nepal Disaster Report 2024; CFE-DM Nepal Handbook; DHM",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/Nepal_Disaster_Report_Final_2024.pdf",
+      "districts": ["NP0103","NP0104","NP0105","NP0106","NP0114","NP0215","NP0216","NP0217","NP0218","NP0219","NP0232","NP0233","NP0234","NP0320","NP0322","NP0323","NP0324","NP0327","NP0328","NP0330","NP0331","NP0335","NP0447","NP0546","NP0548","NP0549","NP0555","NP0556","NP0557","NP0558","NP0659","NP0771"]
+    },
+    {
+      "id": "E2020-FL", "year": 2020, "start": "2020-07-08", "end": "2020-07-15",
+      "type": "flood", "name": "Bhotekoshi flood & upper hillside landslides",
+      "deaths": 22, "severity": 2, "climateLink": "high",
+      "scope": "Sindhupalchok & neighbouring hill districts",
+      "summary": "Heavy rain in the Bhotekoshi and Tama Koshi catchments caused flash floods and landslides, washing away 33 houses in Sindhupalchok and killing 22 people.",
+      "source": "The Himalayan Times / Sindhupalchok District Disaster Committee, Aug 2020",
+      "sourceUrl": "https://thehimalayantimes.com/nepal/44-feared-dead-in-sindhupalchowk-landslide",
+      "districts": ["NP0322","NP0323","NP0329"]
+    },
+    {
+      "id": "E2020-LS", "year": 2020, "start": "2020-08-14", "end": "2020-08-14",
+      "type": "landslide", "name": "Jugal (Lidi) cloudburst landslide",
+      "deaths": 39, "severity": 3, "climateLink": "high",
+      "scope": "Lidi, Jugal Rural Municipality, Sindhupalchok",
+      "summary": "A localised cloudburst triggered a shallow landslide that turned into a debris flow, burying the settlement of Lidi, killing 39 people and destroying 29 houses.",
+      "source": "NDRRMA Nepal Disaster Report 2024; Kathmandu Post, 14 Aug 2020",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/Nepal_Disaster_Report_Final_2024.pdf",
+      "districts": ["NP0323"]
+    },
+    {
+      "id": "E2021-ME", "year": 2021, "start": "2021-06-11", "end": "2021-06-16",
+      "type": "flood", "name": "Melamchi debris flow & flood",
+      "deaths": 17, "severity": 3, "climateLink": "high",
+      "scope": "Melamchi & Helambu, Sindhupalchok (20 missing)",
+      "summary": "Six days of intense rainfall and rapid snowmelt eroded glacial deposits, forming and breaching a landslide dam. The debris flow destroyed Melamchi Bazaar, 539 homes and the Melamchi water-supply headworks.",
+      "source": "ICIMOD / NDRRMA / World Bank Melamchi Flood Assessment",
+      "sourceUrl": "https://www.icimod.org/article/the-melamchi-flood-disaster",
+      "districts": ["NP0323","NP0328","NP0329","NP0327"]
+    },
+    {
+      "id": "E2021-OC", "year": 2021, "start": "2021-10-17", "end": "2021-10-22",
+      "type": "flood", "name": "October 2021 off-season floods & landslides",
+      "deaths": 60, "severity": 3, "climateLink": "high",
+      "scope": "72 districts affected during late monsoon / October",
+      "summary": "Unseasonal heavy rain swept west to east, killing 60 with 27 missing. Worst hits: Ilam (13), Panchthar (16), Doti (12), Dhankuta (7), Humla (6), Baitadi (4), Dadeldhura (2).",
+      "source": "NDRRMA Nepal Disaster Report 2024; UN SitRep 22 Oct 2021",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/Nepal_Disaster_Report_Final_2024.pdf",
+      "districts": ["NP0102","NP0103","NP0104","NP0105","NP0106","NP0107","NP0108","NP0114","NP0215","NP0320","NP0557","NP0558","NP0659","NP0666","NP0767","NP0769","NP0770","NP0771","NP0772","NP0773","NP0774"]
+    },
+    {
+      "id": "E2022-SK", "year": 2022, "start": "2022-08-01", "end": "2022-08-07",
+      "type": "flood", "name": "Saptakoshi embankment breach flood",
+      "deaths": 0, "severity": 2, "climateLink": "high",
+      "scope": "~2,500 families displaced in Udayapur & Sunsari",
+      "summary": "Rain-swollen Saptakoshi breached its western embankment at Dumribote on 3 August, returning to an old course and inundating Belaka (Udayapur) and Barahachhetra (Sunsari).",
+      "source": "DHM / MoEWRI Flood, Drought & Climate Change Analysis 2025; NDRRMA",
+      "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/Flood%20Drought%20and%20Climate%20Change%20Analysis%202025_qeg30wp.pdf",
+      "districts": ["NP0114","NP0106","NP0215","NP0112","NP0113","NP0447"]
+    },
+    {
+      "id": "E2022-OM", "year": 2022, "start": "2022-09-14", "end": "2022-10-20",
+      "type": "flood", "name": "Western Terai & hill post-monsoon floods",
+      "deaths": null, "severity": 2, "climateLink": "high",
+      "scope": "Lumbini & Sudurpaschim Terai and hill districts",
+      "summary": "Heavy September–October rainfall swelled the West Rapti and other western rivers, flooding settlements in Lumbini and Sudurpaschim provinces and triggering hill landslides.",
+      "source": "DHM / MoEWRI Flood, Drought & Climate Change Analysis 2025",
+      "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/Flood%20Drought%20and%20Climate%20Change%20Analysis%202025_qeg30wp.pdf",
+      "districts": ["NP0556","NP0557","NP0558","NP0659","NP0653","NP0661","NP0652","NP0554","NP0555","NP0551","NP0546","NP0550","NP0444","NP0443","NP0442","NP0441","NP0440","NP0439"]
+    },
+    {
+      "id": "E2023-MO", "year": 2023, "start": "2023-06-17", "end": "2023-10-15",
+      "type": "flood", "name": "2023 monsoon floods & landslides",
+      "deaths": 63, "severity": 2, "climateLink": "high",
+      "scope": "769 incidents across all 7 provinces",
+      "summary": "A below-average but extended monsoon (to 15 October) produced 459 landslides, 142 floods and 168 heavy-rainfall incidents. Sankhuwasabha was among the worst affected; 92 total disaster deaths were recorded during the monsoon.",
+      "source": "NDRRMA Nepal Disaster Report 2024; DHM JJAS 2023 Summary",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/Nepal_Disaster_Report_Final_2024.pdf",
+      "districts": ["NP0101","NP0102","NP0103","NP0104","NP0105","NP0106","NP0107","NP0108","NP0110","NP0111","NP0112","NP0113","NP0114","NP0215","NP0216","NP0217","NP0218","NP0219","NP0232","NP0233","NP0234","NP0320","NP0322","NP0323","NP0324","NP0327","NP0328","NP0329","NP0330","NP0331","NP0335","NP0439","NP0440","NP0441","NP0442","NP0443","NP0444","NP0447","NP0546","NP0548","NP0551","NP0556","NP0557","NP0558","NP0659","NP0661","NP0660","NP0664","NP0771","NP0772"]
+    },
+    {
+      "id": "E2023-EQ", "year": 2023, "start": "2023-11-03", "end": "2023-11-05",
+      "type": "earthquake", "name": "Jajarkot–Rukum West earthquake (M6.4)",
+      "deaths": 154, "severity": 3, "climateLink": "low",
+      "scope": "7 districts with house damage; ~62,000 homes affected",
+      "summary": "A 6.4-magnitude quake struck Ramidanda, Jajarkot, on 3 November with hundreds of aftershocks. 105 deaths in Jajarkot and 52 in Rukum West; freezing November nights forced people to sleep outdoors. Tectonic, not climate-driven.",
+      "source": "NDRRMA Jajarkot Situation Report #2; UN SitRep 16 Nov 2023",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/siterep_jajarkot_2.pdf",
+      "districts": ["NP0660","NP0652","NP0653","NP0554","NP0661","NP0663","NP0664","NP0552","NP0767","NP0774"]
+    },
+    {
+      "id": "E2024-KC", "year": 2024, "start": "2024-07-08", "end": "2024-07-09",
+      "type": "flood", "name": "Kanchanpur record one-day rainfall & flash flood",
+      "deaths": null, "severity": 2, "climateLink": "high",
+      "scope": "Kanchanpur & far-west Terai",
+      "summary": "Unprecedented 8 July rainfall in Kanchanpur caused flash flooding and inundation in Sudurpaschim, highlighted in NDRRMA's 2024 cascade-risk review.",
+      "source": "NDRRMA Nepal Disaster Report 2024, Box 14",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/Nepal_Disaster_Report_Final_2024.pdf",
+      "districts": ["NP0772","NP0771","NP0773","NP0774","NP0775"]
+    },
+    {
+      "id": "E2024-SP", "year": 2024, "start": "2024-09-26", "end": "2024-09-29",
+      "type": "flood", "name": "September 2024 record rainfall, floods & landslides",
+      "deaths": 250, "severity": 3, "climateLink": "high",
+      "scope": "38 districts; 71 municipalities declared emergency zones",
+      "summary": "A 3-day cloudburst deposited 240–322 mm in 24 hours in Kathmandu Valley — the heaviest since records began in 1970. 77 of 222 DHM stations exceeded 200 mm on 28 September. The Jhyaplekhola landslide in Dhading killed 35; Kavrepalanchok lost 79 lives.",
+      "source": "NDRRMA SitRep #4 (16 Oct 2024) & DHM Extreme Precipitation Report",
+      "sourceUrl": "https://ndrrma.gov.np/mediafiles/publications/SitRep_4_-_2024_September_Floods_and_Landslides_English.pdf",
+      "districts": ["NP0327","NP0325","NP0326","NP0324","NP0323","NP0321","NP0320","NP0322","NP0329","NP0328","NP0330","NP0331","NP0335","NP0114","NP0106","NP0107","NP0103","NP0102","NP0105","NP0104","NP0110","NP0108","NP0112","NP0113","NP0111","NP0215","NP0219","NP0232","NP0234","NP0233","NP0216","NP0217","NP0218","NP0447","NP0551","NP0548","NP0443"]
+    },
+    {
+      "id": "E2023-AQ", "year": 2023, "start": "2023-11-15", "end": "2024-02-29",
+      "type": "pollution", "name": "Winter 2023/24 air pollution episode",
+      "deaths": null, "severity": 3, "climateLink": "moderate",
+      "scope": "Kathmandu Valley & Terai urban belt",
+      "summary": "Winter temperature inversion, stagnant winds and biomass/vehicle emissions pushed PM2.5 far above WHO guidelines across the Kathmandu Valley and Terai. Nepal's population-weighted annual mean PM2.5 in 2023 was 53.2 µg/m³ (10.6× the WHO 5 µg/m³ guideline).",
+      "source": "HEI State of Global Air 2025 / CAMS reanalysis via Open-Meteo",
+      "sourceUrl": "https://www.hea.org/",
+      "districts": ["NP0327","NP0325","NP0326","NP0324","NP0330","NP0331","NP0335","NP0233","NP0234","NP0232","NP0219","NP0218","NP0217","NP0216","NP0215","NP0105","NP0106","NP0104","NP0557","NP0558","NP0548","NP0771"]
+    },
+    {
+      "id": "E2024-AQ", "year": 2024, "start": "2024-11-15", "end": "2025-02-28",
+      "type": "pollution", "name": "Winter 2024/25 smog episode",
+      "deaths": null, "severity": 3, "climateLink": "moderate",
+      "scope": "Kathmandu Valley, Terai & urban centres",
+      "summary": "Recurring post-monsoon/ winter smog driven by thermal inversion and local emissions. CAMS reanalysis shows Kathmandu Valley and eastern Terai as persistent PM2.5 hotspots.",
+      "source": "CAMS global air-quality reanalysis via Open-Meteo Air Quality API",
+      "sourceUrl": "https://open-meteo.com/en/docs/air-quality-api",
+      "districts": ["NP0327","NP0325","NP0326","NP0324","NP0330","NP0331","NP0335","NP0233","NP0234","NP0232","NP0219","NP0218","NP0217","NP0216","NP0215","NP0105","NP0106","NP0104","NP0557","NP0558","NP0548","NP0771"]
+    },
+    {
+      "id": "E2025-DR", "year": 2025, "start": "2025-08-28", "end": "2025-09-30",
+      "type": "drought", "name": "Madhesh Province drought 2025",
+      "deaths": null, "severity": 2, "climateLink": "high",
+      "scope": "Madhesh Province; declared drought-affected for 3 months from 28 Aug",
+      "summary": "Deficient monsoon rainfall in the Terai plains prompted the government to declare Madhesh Province a drought-affected area, affecting paddy cultivation.",
+      "source": "NDRRMA 2082 monsoon review, Nov 2025",
+      "sourceUrl": "https://english.hamrakura.com/news-details/3758/2025%20Nov%2012%20Wednesday",
+      "districts": ["NP0215","NP0216","NP0217","NP0218","NP0219","NP0232","NP0233","NP0234"]
+    },
+    {
+      "id": "E2025-OC", "year": 2025, "start": "2025-10-03", "end": "2025-10-06",
+      "type": "flood", "name": "October 2025 late-monsoon landslides & floods",
+      "deaths": 47, "severity": 3, "climateLink": "high",
+      "scope": "11+ districts; Ilam alone 37–39 deaths",
+      "summary": "A Bay of Bengal low-pressure system brought 294.5 mm in one day at Birganj and 315 mm at Gaur (Rautahat). Ilam suffered catastrophic landslides (37 deaths), while Jhapa saw over 25,000 people displaced by flooding.",
+      "source": "DHM State of the Nepal Climate 2025; NDRRMA / Reuters / Kathmandu Post",
+      "sourceUrl": "https://dhm.gov.np/uploads/dhm/climateService/1777360855_cde386661a4216e39437.pdf",
+      "districts": ["NP0103","NP0104","NP0102","NP0112","NP0105","NP0106","NP0114","NP0232","NP0219","NP0218","NP0324","NP0329","NP0233","NP0234","NP0215","NP0216","NP0322","NP0320","NP0331","NP0325","NP0327"]
+    },
+    {
+      "id": "E2025-AQ", "year": 2025, "start": "2025-11-15", "end": "2025-12-31",
+      "type": "pollution", "name": "Post-monsoon 2025 smog & air pollution",
+      "deaths": null, "severity": 2, "climateLink": "moderate",
+      "scope": "Kathmandu Valley & Terai urban belt",
+      "summary": "Monsoon rain cleared pollutants July–September, but PM2.5 climbed again in November–December with thermal inversion and urban emissions; several days were recorded in the 'unhealthy' category.",
+      "source": "IFRC Nepal Annual Report 2025; CAMS reanalysis",
+      "sourceUrl": "https://go-api.ifrc.org/api/DownloadFile/90302/Nepal_INP_AR_2025",
+      "districts": ["NP0327","NP0325","NP0326","NP0324","NP0330","NP0331","NP0335","NP0233","NP0234","NP0232","NP0219","NP0218","NP0217","NP0216","NP0215","NP0105","NP0106","NP0104","NP0557","NP0558","NP0548","NP0771"]
+    }
+  ]
+}

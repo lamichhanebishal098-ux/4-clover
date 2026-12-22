@@ -4,6 +4,7 @@
 
   const DB = window.NEPAL_CLIMATE_DB;
   const MAP = window.NEPAL_MAP;
+  const HIST = window.NEPAL_HISTORY;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const CACHE_KEY = 'nepal-weather-live-v1';
@@ -26,7 +27,13 @@
     dirProvince: 'all',
     dirSort: 'name',
     dirOrder: 'asc',
-    compareId: ''
+    compareId: '',
+    histYear: 'all',
+    histType: 'all',
+    histDistrictFilter: 'all',
+    histDistrict: 'NP0327',
+    histEvent: null,
+    histMapMode: 'rain'
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -569,7 +576,7 @@
       const p = g.querySelector(`path[data-id="${sel.id}"]`);
       const c = p && pathCenter(p);
       if (c) {
-        hq.innerHTML += `<circle class="hq-pulse" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4"/>
+        hq.innerHTML += `<circle class="hq-pulse hq-ping" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4"/>
           <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="#f43f5e" stroke="#fff" stroke-width="1.6"/>`;
       }
     }
@@ -935,12 +942,634 @@
     if (sel) sel.value = state.selectedId;
   }
 
+  /* ---------- History & Impact ---------- */
+  const HIST_TYPES = [
+    { key: 'all', label: 'All events', color: '#0f172a' },
+    { key: 'flood', label: 'Flood', color: '#0ea5e9' },
+    { key: 'landslide', label: 'Landslide', color: '#d97706' },
+    { key: 'earthquake', label: 'Earthquake', color: '#dc2626' },
+    { key: 'storm', label: 'Storm', color: '#7c3aed' },
+    { key: 'drought', label: 'Drought', color: '#eab308' },
+    { key: 'pollution', label: 'Air pollution', color: '#64748b' }
+  ];
+  const HIST_YEARS = HIST ? HIST.meta.years : [];
+  const typeInfo = (key) => HIST_TYPES.find((t) => t.key === key) || HIST_TYPES[0];
+  const histEventById = (id) => HIST && HIST.events.find((e) => e.id === id);
+
+  // Pre-compute annual climate aggregates per district (2010-2025)
+  const histAgg = (() => {
+    const out = new Map();
+    if (!HIST) return out;
+    DB.districts.forEach((d) => {
+      const s = HIST.series[d.id];
+      if (!s) return;
+      const years = {};
+      HIST_YEARS.forEach((yr, yi) => {
+        const tArr = s.t.slice(yi * 12, yi * 12 + 12);
+        const pArr = s.p.slice(yi * 12, yi * 12 + 12);
+        const validT = tArr.filter((v) => v !== null && v !== undefined);
+        const t = validT.length ? validT.reduce((a, b) => a + b, 0) / validT.length : null;
+        const p = pArr.reduce((a, b) => a + (b || 0), 0);
+        const aq = s.aq && s.aq[String(yr)] ? s.aq[String(yr)] : [null, null];
+        years[yr] = {
+          t: t === null ? null : r1(t),
+          tAnom: t === null ? null : r1(t - d.climate.meanT),
+          p: r1(p),
+          pAnom: r1(p - d.climate.totalP),
+          pPct: d.climate.totalP > 0 ? Math.round(100 * p / d.climate.totalP) : null,
+          aq: aq[0], aqW: aq[1]
+        };
+      });
+      const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+      const early = HIST_YEARS.slice(0, 5).map((yr) => years[yr].tAnom).filter((v) => v !== null);
+      const recent = HIST_YEARS.slice(-5).map((yr) => years[yr].tAnom).filter((v) => v !== null);
+      const eAvg = avg(early), rAvg = avg(recent);
+      out.set(d.id, {
+        years,
+        warmTrend: eAvg !== null && rAvg !== null ? r1(rAvg - eAvg) : null
+      });
+    });
+    return out;
+  })();
+
+  // Expected rainfall (mm) from climate normals over the exact event date window
+  function eventExpectedRain(e, d) {
+    const start = new Date(e.start + 'T12:00:00Z');
+    const end = new Date(e.end + 'T12:00:00Z');
+    let total = 0;
+    for (let cur = new Date(start); cur <= end; cur.setUTCDate(cur.getUTCDate() + 1)) {
+      const m = cur.getUTCMonth();
+      const daysInMonth = new Date(Date.UTC(cur.getUTCFullYear(), m + 1, 0)).getUTCDate();
+      total += d.climate.p[m] / daysInMonth;
+    }
+    return r1(total);
+  }
+
+  const ewCache = new Map();
+  function eventWeatherRows(e) {
+    if (ewCache.has(e.id)) return ewCache.get(e.id);
+    const ids = new Set(e.districts);
+    const ds = DB.districts.filter((d) => ids.has(d.id));
+    const w = e.weather || {};
+    const rows = ds.map((d, i) => {
+      const rain = w.rain ? w.rain[i] : null;
+      const expected = eventExpectedRain(e, d);
+      return {
+        d,
+        rain,
+        expected,
+        ratio: rain !== null && expected > 0 ? Math.round(100 * rain / expected) : null,
+        tmax: w.tmax ? w.tmax[i] : null
+      };
+    });
+    ewCache.set(e.id, rows);
+    return rows;
+  }
+
+  function filteredHistoryEvents() {
+    if (!HIST) return [];
+    return HIST.events.filter((e) =>
+      (state.histYear === 'all' || String(e.year) === state.histYear) &&
+      (state.histType === 'all' || e.type === state.histType) &&
+      (state.histDistrictFilter === 'all' || e.districts.includes(state.histDistrictFilter))
+    ).sort((a, b) => a.start.localeCompare(b.start));
+  }
+
+  function nationalYear(y) {
+    if (!HIST) return null;
+    const ds = DB.districts.map((d) => histAgg.get(d.id) && histAgg.get(d.id).years[y]).filter(Boolean);
+    const avg = (key) => {
+      const vals = ds.map((x) => x[key]).filter((v) => v !== null && v !== undefined);
+      return vals.length ? r1(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+    };
+    const evs = HIST.events.filter((e) => e.year === y);
+    return {
+      year: y,
+      t: avg('t'), tAnom: avg('tAnom'), p: avg('p'), pAnom: avg('pAnom'),
+      aq: avg('aq'), aqW: avg('aqW'),
+      events: evs.length,
+      deaths: evs.reduce((a, e) => a + (e.deaths || 0), 0),
+      weatherEvents: evs.filter((e) => e.type !== 'pollution').length,
+      pollutionEvents: evs.filter((e) => e.type === 'pollution').length
+    };
+  }
+  const nationalByYear = (() => {
+    const m = new Map();
+    if (HIST) HIST_YEARS.forEach((y) => m.set(y, nationalYear(y)));
+    return m;
+  })();
+
+  const SIGN = (v, d = 1) => (v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + fmt(v, d));
+  const deltaClass = (v) => (v > 0.05 ? 'hist-delta-pos' : v < -0.05 ? 'hist-delta-neg' : 'hist-delta-zero');
+
+  const HIST_RAIN_STOPS = [[0, '#fde047'], [60, '#fb923c'], [100, '#f43f5e'], [160, '#a855f7'], [260, '#6d28d9']];
+  const HIST_COUNT_STOPS = [[0, '#e0f2fe'], [1, '#7dd3fc'], [3, '#34d399'], [6, '#fbbf24'], [10, '#f43f5e'], [16, '#a855f7']];
+  const HIST_TREND_STOPS = [[0, '#3b82f6'], [0.4, '#06b6d4'], [0.8, '#a3e635'], [1.2, '#fbbf24'], [1.6, '#fb7185'], [2.2, '#e11d48']];
+
+  function histMapValue(d, evs) {
+    if (state.histMapMode === 'trend') return histAgg.has(d.id) ? histAgg.get(d.id).warmTrend : null;
+    const focus = state.histEvent ? histEventById(state.histEvent) : null;
+    if (state.histMapMode === 'events') {
+      if (focus) return focus.districts.includes(d.id) ? 1 : 0;
+      return evs.filter((e) => e.districts.includes(d.id)).length;
+    }
+    // rain mode: rainfall ratio vs normal over event days
+    if (focus) {
+      const row = eventWeatherRows(focus).find((r) => r.d.id === d.id);
+      return row ? row.ratio : null;
+    }
+    const ratios = evs.filter((e) => e.districts.includes(d.id))
+      .map((e) => eventWeatherRows(e).find((r) => r.d.id === d.id))
+      .filter((r) => r && r.ratio !== null).map((r) => r.ratio);
+    return ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length) : null;
+  }
+
+  function initHistory() {
+    if (!HIST) {
+      $('#hist-event-list').innerHTML = '<div class="hist-event-empty">Historical dataset not loaded. Run scripts\\build-history.ps1 to generate data/nepal-history.js.</div>';
+      return;
+    }
+    const group = $('#hist-map-paths');
+    group.innerHTML = DB.districts.map((d) => {
+      const path = MAP.districts[d.id];
+      if (!path) return '';
+      return `<path data-id="${d.id}" d="${path}" tabindex="0" role="button" aria-label="${esc(d.name)} district"></path>`;
+    }).join('');
+
+    $('#hist-year').innerHTML = '<option value="all">All years (2010–2025)</option>' +
+      HIST_YEARS.slice().reverse().map((y) => `<option value="${y}">${y}</option>`).join('');
+    const sortedDistricts = DB.districts.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const distOpts = '<option value="all">All 77 districts</option>' +
+      sortedDistricts.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+    $('#hist-district').innerHTML = distOpts;
+    $('#hist-district-select').innerHTML = sortedDistricts.map((d) => `<option value="${d.id}">${esc(d.name)} (${d.id})</option>`).join('');
+    $('#hist-district-select').value = state.histDistrict;
+
+    $('#hist-year').addEventListener('change', (e) => {
+      state.histYear = e.target.value;
+      state.histEvent = null;
+      renderHistory();
+    });
+    $('#hist-district').addEventListener('change', (e) => {
+      state.histDistrictFilter = e.target.value;
+      if (state.histDistrictFilter !== 'all') {
+        state.histDistrict = state.histDistrictFilter;
+        $('#hist-district-select').value = state.histDistrict;
+      }
+      state.histEvent = null;
+      renderHistory();
+    });
+    $('#hist-district-select').addEventListener('change', (e) => {
+      state.histDistrict = e.target.value;
+      $('#hist-district').value = state.histDistrict;
+      state.histDistrictFilter = state.histDistrict;
+      state.histEvent = null;
+      renderHistory();
+    });
+
+    $('#hist-types').innerHTML = HIST_TYPES.map((t) => {
+      const count = t.key === 'all' ? HIST.events.length : HIST.events.filter((e) => e.type === t.key).length;
+      return `<button type="button" class="hist-type-chip ${t.key === state.histType ? 'active' : ''}" data-type="${t.key}">
+        <i style="background:${t.color}"></i>${esc(t.label)} <small>${count}</small></button>`;
+    }).join('');
+    $('#hist-types').addEventListener('click', (e) => {
+      const b = e.target.closest('.hist-type-chip');
+      if (!b) return;
+      state.histType = b.dataset.type;
+      state.histEvent = null;
+      $('#hist-types').querySelectorAll('.hist-type-chip').forEach((x) => x.classList.toggle('active', x === b));
+      renderHistory();
+    });
+
+    $('#hist-map-mode').addEventListener('click', (e) => {
+      const b = e.target.closest('.seg');
+      if (!b) return;
+      state.histMapMode = b.dataset.mode;
+      $('#hist-map-mode').querySelectorAll('.seg').forEach((x) => x.classList.toggle('active', x === b));
+      renderHistoryMap();
+    });
+
+    $('#hist-event-list').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-event]');
+      if (!el) return;
+      state.histEvent = state.histEvent === el.dataset.event ? null : el.dataset.event;
+      renderHistory();
+    });
+    $('#hist-event-detail').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-jump-district]');
+      if (chip) {
+        state.histDistrict = chip.dataset.jumpDistrict;
+        state.histDistrictFilter = state.histDistrict;
+        $('#hist-district').value = state.histDistrict;
+        $('#hist-district-select').value = state.histDistrict;
+        renderHistory();
+        $('#hist-district-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const a = e.target.closest('[data-clear-event]');
+      if (a) { state.histEvent = null; renderHistory(); }
+    });
+
+    const tip = $('#hist-map-tooltip');
+    const stage = $('#hist-map-stage');
+    group.addEventListener('mousemove', (e) => {
+      const p = e.target.closest('path[data-id]');
+      if (!p) { tip.classList.add('hidden'); return; }
+      const d = byId(p.dataset.id);
+      const evs = filteredHistoryEvents();
+      const val = histMapValue(d, evs);
+      const agg = histAgg.get(d.id);
+      const affected = evs.filter((ev) => ev.districts.includes(d.id));
+      const focus = state.histEvent ? histEventById(state.histEvent) : null;
+      const focusRow = focus ? eventWeatherRows(focus).find((r) => r.d.id === d.id) : null;
+      const pm = agg && agg.years['2024'] ? agg.years['2024'].aq : null;
+      const modeLabel = state.histMapMode === 'rain'
+        ? (focus ? 'Event rainfall vs normal' : 'Mean event rainfall vs normal')
+        : state.histMapMode === 'events' ? 'Documented events' : 'Recent warming';
+      const valStr = val === null || val === undefined ? 'No matched event'
+        : state.histMapMode === 'rain' ? `${val}% of expected rain`
+        : state.histMapMode === 'events' ? `${val} event${val === 1 ? '' : 's'}`
+        : `${SIGN(val)} °C (2021–25 vs 2010–14)`;
+      tip.innerHTML = `<strong>${esc(d.name)} <span style="font-weight:400">${esc(d.nameNe)}</span></strong>
+        <span>${esc(d.province)} · ${esc(d.climate.koppen)}</span>
+        <span class="tip-big">${esc(modeLabel)}: ${valStr}</span>
+        ${focusRow ? `<span>Event rain ${fmt(focusRow.rain)} mm / expected ${fmt(focusRow.expected)} mm · Tmax ${fmt(focusRow.tmax)} °C</span>` : ''}
+        <span>Recent warming: ${SIGN(agg ? agg.warmTrend : null)} °C · PM2.5 2024: ${fmt(pm)} µg/m³</span>
+        <span style="color:#fde047">Click to view this district's history</span>`;
+      const rect = stage.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top;
+      tip.style.left = clamp(px, 130, rect.width - 130) + 'px';
+      if (py < 130) { tip.style.top = (py + 14) + 'px'; tip.style.transform = 'translate(-50%, 0)'; }
+      else { tip.style.top = py + 'px'; tip.style.transform = 'translate(-50%, -115%)'; }
+      tip.classList.remove('hidden');
+    });
+    group.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+    group.addEventListener('click', (e) => {
+      const p = e.target.closest('path[data-id]');
+      if (!p) return;
+      state.histDistrict = p.dataset.id;
+      state.histDistrictFilter = p.dataset.id;
+      $('#hist-district').value = state.histDistrict;
+      $('#hist-district-select').value = state.histDistrict;
+      renderHistory();
+    });
+    group.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const p = e.target.closest('path[data-id]');
+        if (p) { e.preventDefault(); p.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+      }
+    });
+
+    $('#hist-district-card').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-event]');
+      if (!chip) return;
+      state.histEvent = chip.dataset.event;
+      renderHistory();
+      $('#hist-event-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    $('#hist-export').addEventListener('click', exportHistoryCSV);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (!HIST) return;
+    renderHistoryKpis();
+    renderHistoryMap();
+    renderHistoryEvents();
+    renderHistoryEventDetail();
+    renderHistoryCompare();
+    renderHistoryDistrict();
+  }
+
+  function renderHistoryKpis() {
+    const evs = filteredHistoryEvents();
+    const deaths = evs.reduce((a, e) => a + (e.deaths || 0), 0);
+    const allRows = evs.flatMap((e) => eventWeatherRows(e));
+    const ratios = allRows.map((r) => r.ratio).filter((v) => v !== null);
+    const meanRatio = ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length) : null;
+    const meanRain = allRows.map((r) => r.rain).filter((v) => v !== null);
+    const avgRain = meanRain.length ? r1(meanRain.reduce((a, b) => a + b, 0) / meanRain.length) : null;
+    const aqYear = state.histYear !== 'all' && Number(state.histYear) >= 2023 ? state.histYear : 2025;
+    const nat = nationalByYear.get(aqYear);
+    const scope = state.histYear === 'all' ? '2010–2025' : state.histYear;
+    $('#hist-kpis').innerHTML = `
+      <div class="kpi-card"><span class="kpi-label">Documented events (${scope})</span><strong class="kpi-value">${evs.length}</strong><span class="kpi-sub">${evs.filter((e) => e.type !== 'pollution').length} hazard · ${evs.filter((e) => e.type === 'pollution').length} smog episodes</span></div>
+      <div class="kpi-card"><span class="kpi-label">Reported deaths</span><strong class="kpi-value">${deaths.toLocaleString()}</strong><span class="kpi-sub">Curated major events only</span></div>
+      <div class="kpi-card"><span class="kpi-label">Event rain vs normal</span><strong class="kpi-value">${meanRatio === null ? '—' : meanRatio + '%'}</strong><span class="kpi-sub">Avg ${fmt(avgRain)} mm during event windows</span></div>
+      <div class="kpi-card"><span class="kpi-label">National PM2.5 (${aqYear})</span><strong class="kpi-value">${fmt(nat && nat.aq)} µg/m³</strong><span class="kpi-sub">Winter (Nov–Feb): ${fmt(nat && nat.aqW)} µg/m³</span></div>`;
+  }
+
+  function renderHistoryMap() {
+    const evs = filteredHistoryEvents();
+    const focus = state.histEvent ? histEventById(state.histEvent) : null;
+    const stops = state.histMapMode === 'rain' ? HIST_RAIN_STOPS
+      : state.histMapMode === 'events' ? HIST_COUNT_STOPS : HIST_TREND_STOPS;
+    const group = $('#hist-map-paths');
+    DB.districts.forEach((d) => {
+      const p = group.querySelector(`path[data-id="${d.id}"]`);
+      if (!p) return;
+      const v = histMapValue(d, evs);
+      const fill = v === null || v === undefined
+        ? (state.histMapMode === 'events' ? HIST_COUNT_STOPS[0][1] : '#cbd5e1')
+        : interpolateColor(stops, v);
+      p.setAttribute('fill', fill);
+      p.classList.toggle('hist-selected', d.id === state.histDistrict);
+      p.classList.toggle('hist-dim', !!focus && !focus.districts.includes(d.id) && state.histMapMode !== 'trend');
+    });
+
+    // affected-district markers for selected event + selected district pulse
+    const markers = $('#hist-map-markers');
+    let html = '';
+    if (focus) {
+      focus.districts.forEach((id) => {
+        const p = group.querySelector(`path[data-id="${id}"]`);
+        const c = p && pathCenter(p);
+        if (c) html += `<circle class="hist-marker" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="1.8" fill="#0f172a" opacity=".85"/>`;
+      });
+    }
+    const sp = group.querySelector(`path[data-id="${state.histDistrict}"]`);
+    const sc = sp && pathCenter(sp);
+    if (sc) {
+      html += `<circle class="hq-pulse hq-ping" cx="${sc.x.toFixed(1)}" cy="${sc.y.toFixed(1)}" r="4"/>
+        <circle cx="${sc.x.toFixed(1)}" cy="${sc.y.toFixed(1)}" r="3.4" fill="#c81e3a" stroke="#fff" stroke-width="1.6"/>`;
+    }
+    markers.innerHTML = html;
+
+    const desc = focus
+      ? `${focus.name} · ${focus.districts.length} affected districts`
+      : state.histDistrictFilter !== 'all'
+        ? `${byId(state.histDistrictFilter).name} · ${evs.length} matching event${evs.length === 1 ? '' : 's'}`
+        : `${evs.length} documented event${evs.length === 1 ? '' : 's'} · click a district for its history`;
+    $('#hist-map-desc').textContent = desc;
+
+    const title = state.histMapMode === 'rain'
+      ? (focus ? 'Rainfall during event vs normal for the same days' : 'Average event-window rainfall vs normal (%)')
+      : state.histMapMode === 'events' ? 'Number of documented events affecting district' : 'Recent warming: 2021–2025 vs 2010–2014 mean T (°C)';
+    const legend = state.histMapMode === 'events'
+      ? `<div class="legend-items">` + HIST_COUNT_STOPS.map(([v, c], i) =>
+          `<span class="legend-item" style="cursor:default"><i class="legend-swatch" style="background:${c}"></i>${i === 0 ? '0' : i === 1 ? '1' : i === HIST_COUNT_STOPS.length - 1 ? (HIST_COUNT_STOPS[i - 1][0] + 1) + '+' : (HIST_COUNT_STOPS[i - 1][0] + 1) + '–' + v}</span>`).join('') + '</div>'
+      : `<div class="legend-bar" style="height:14px">` + stops.map(([, c]) => `<span style="flex:1;background:${c}"></span>`).join('') + '</div>' +
+        '<div class="legend-scale">' + stops.map(([v]) => `<span>${state.histMapMode === 'rain' ? v + '%' : SIGN(v, 1) + '°'}</span>`).join('') + '</div>';
+    $('#hist-legend').innerHTML = `<div class="legend-title"><span>${title}</span><span class="legend-hint">Grey = no matching event</span></div>` + legend;
+    $('#hist-map-note').textContent = state.histMapMode === 'rain'
+      ? 'Event rainfall is NASA POWER / MERRA-2 daily precipitation summed over the event window, compared with each district\'s 2001–2025 monthly climate normals scaled to the same number of days. >100% means wetter than a typical period of the same length.'
+      : state.histMapMode === 'events'
+        ? 'Counts come from the curated major-event inventory in the History & Impact tab; they are not a full count of all local incidents.'
+        : 'Recent warming = mean annual temperature of 2021–2025 minus 2010–2014 for each district (NASA POWER / MERRA-2, ~0.5° gridded reanalysis).';
+  }
+
+  function renderHistoryEvents() {
+    const evs = filteredHistoryEvents();
+    $('#hist-event-count').textContent = `Showing ${evs.length} of ${HIST.events.length} events · click one to map its district weather`;
+    if (!evs.length) {
+      $('#hist-event-list').innerHTML = '<div class="hist-event-empty">No documented events match these filters. Try another year, type or district.</div>';
+      return;
+    }
+    $('#hist-event-list').innerHTML = evs.slice().reverse().map((e) => {
+      const rows = eventWeatherRows(e);
+      const ratios = rows.map((r) => r.ratio).filter((v) => v !== null);
+      const meanRatio = ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length) : null;
+      const rain = rows.map((r) => r.rain).filter((v) => v !== null);
+      const meanRain = rain.length ? r1(rain.reduce((a, b) => a + b, 0) / rain.length) : null;
+      const ti = typeInfo(e.type);
+      return `<div class="hist-event ${state.histEvent === e.id ? 'active' : ''}" data-event="${e.id}" role="button" tabindex="0">
+        <div class="hist-event-top">
+          <span class="hist-event-year">${e.year}</span>
+          <span class="hist-type-badge" style="background:${ti.color}">${esc(ti.label)}</span>
+          <span class="hist-type-badge" style="background:${e.climateLink === 'high' ? '#dc2626' : e.climateLink === 'moderate' ? '#f59e0b' : '#64748b'}">Climate link: ${esc(e.climateLink)}</span>
+        </div>
+        <div class="hist-event-name">${esc(e.name)}</div>
+        <div class="hist-event-meta">
+          <span>${e.deaths !== null ? `<strong>${e.deaths.toLocaleString()} deaths</strong>` : 'No death toll reported'}</span>
+          <span>${e.districts.length} districts</span>
+          <span>${fmt(meanRain)} mm / ${e.weather.days} d${meanRatio !== null ? ` · <strong>${meanRatio}% of normal</strong>` : ''}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderHistoryEventDetail() {
+    const el = $('#hist-event-detail');
+    const e = state.histEvent ? histEventById(state.histEvent) : null;
+    if (!e) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.classList.remove('hidden');
+    const rows = eventWeatherRows(e).slice().sort((a, b) => (b.ratio || 0) - (a.ratio || 0));
+    const w = e.weather;
+    const ti = typeInfo(e.type);
+    const top = rows.slice(0, 8);
+    el.innerHTML = `<div class="card-head">
+        <div>
+          <h2><span class="hist-event-year">${e.year}</span> &nbsp;${esc(e.name)}</h2>
+          <p class="card-desc">${esc(e.start)} → ${esc(e.end)} (${w.days} days) · ${esc(e.scope)}</p>
+        </div>
+        <button type="button" class="btn btn-outline" data-clear-event="1">Clear selection</button>
+      </div>
+      <p class="hist-event-summary">${esc(e.summary)}</p>
+      <div class="hist-event-stats">
+        <div class="stat-box"><div class="stat-label">Type</div><div class="stat-val" style="color:${ti.color}">${esc(ti.label)}</div><div class="stat-sub">Climate link: ${esc(e.climateLink)}</div></div>
+        <div class="stat-box"><div class="stat-label">Reported deaths</div><div class="stat-val">${e.deaths !== null ? e.deaths.toLocaleString() : '—'}</div><div class="stat-sub">${esc(e.scope)}</div></div>
+        <div class="stat-box"><div class="stat-label">Mean event rainfall</div><div class="stat-val">${fmt(w.rainMean)} mm</div><div class="stat-sub">Expected ${fmt(w.monthNormalMean)} mm / month</div></div>
+        <div class="stat-box"><div class="stat-label">Mean daily Tmax</div><div class="stat-val">${fmt(w.tmaxMean)} °C</div><div class="stat-sub">MERRA-2 reanalysis</div></div>
+        <div class="stat-box"><div class="stat-label">Affected districts</div><div class="stat-val">${rows.length}</div><div class="stat-sub">Click to inspect district history</div></div>
+      </div>
+      <div class="hist-event-detail-grid">
+        <div>
+          <div class="legend-title" style="margin-top:16px">Hardest-hit districts by event rainfall vs normal</div>
+          <div class="hist-mini-bars">${top.map((r) => {
+            const pct = clamp((r.ratio || 0) / 260 * 100, 0, 100);
+            return `<div class="hist-mini-bar-row">
+              <span>${esc(r.d.name)}</span>
+              <span class="hist-mini-track"><span class="hist-mini-fill" style="width:${pct.toFixed(1)}%;background:${interpolateColor(HIST_RAIN_STOPS, r.ratio || 0)}"></span></span>
+              <span class="hist-mini-val">${fmt(r.rain)} mm · ${r.ratio === null ? '—' : r.ratio + '%'}</span>
+            </div>`;
+          }).join('')}</div>
+        </div>
+        <div>
+          <div class="legend-title" style="margin-top:16px">Weather by affected district (MERRA-2 daily rainfall &amp; Tmax)</div>
+          <div class="table-scroll" style="max-height:262px;overflow-y:auto">
+            <table class="data-table compact hist-district-weather-table">
+              <thead><tr><th>District</th><th>Rain (mm)</th><th>Expected</th><th>% normal</th><th>Tmax (°C)</th></tr></thead>
+              <tbody>${rows.map((r) => `<tr data-jump-district="${r.d.id}" title="View ${esc(r.d.name)} history">
+                <td class="district-cell">${esc(r.d.name)}</td><td class="num">${fmt(r.rain)}</td>
+                <td class="num">${fmt(r.expected)}</td><td class="num"><strong>${r.ratio === null ? '—' : r.ratio + '%'}</strong></td>
+                <td class="num">${fmt(r.tmax)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="hist-event-source">Source: <a class="hist-source-link" href="${esc(e.sourceUrl)}" target="_blank" rel="noopener">${esc(e.source)}</a> · Event-window weather: NASA POWER / MERRA-2 daily reanalysis · Expected rainfall from 2001–2025 monthly normals.</p>`;
+  }
+
+  function renderHistoryCompare() {
+    const nat = HIST_YEARS.map((y) => nationalByYear.get(y));
+    const W = 960, H = 330, pad = { l: 50, r: 54, t: 22, b: 42 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const anoms = nat.map((n) => n.tAnom).filter((v) => v !== null);
+    const minA = Math.floor((Math.min(...anoms, 0) - 0.3) * 2) / 2;
+    const maxA = Math.ceil((Math.max(...anoms, 0) + 0.3) * 2) / 2;
+    const maxP = Math.ceil(Math.max(...nat.map((n) => n.p)) / 200) * 200;
+    const maxD = Math.max(100, ...nat.map((n) => n.deaths));
+    const maxAQ = 70;
+    const colW = iw / nat.length;
+    const x = (i) => pad.l + (i + 0.5) * colW;
+    const yA = (v) => pad.t + ih - ((v - minA) / (maxA - minA)) * ih;
+    const yAQ = (v) => pad.t + ih - (v / maxAQ) * ih;
+
+    let svg = `<svg class="hist-compare-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Year-wise comparison of climate, disasters and air pollution">`;
+    for (let k = 0; k <= 4; k++) {
+      const y = pad.t + ih * k / 4;
+      const av = maxA - (maxA - minA) * k / 4;
+      svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="${k === 4 ? '' : '3 3'}"/>`;
+      svg += `<text x="${pad.l - 7}" y="${y + 4}" text-anchor="end" font-size="10" fill="#dc2626">${SIGN(av, 1)}°</text>`;
+      svg += `<text x="${W - pad.r + 7}" y="${y + 4}" font-size="10" fill="#7c3aed">${Math.round(maxAQ * (4 - k) / 4)}</text>`;
+    }
+    nat.forEach((n, i) => {
+      const cx = x(i);
+      const hP = (n.p / maxP) * ih, hD = (n.deaths / maxD) * ih;
+      svg += `<rect x="${(cx - 12).toFixed(1)}" y="${(pad.t + ih - hP).toFixed(1)}" width="10" height="${hP.toFixed(1)}" rx="2" fill="#38bdf8" opacity=".8"><title>${n.year}: rainfall ${fmt(n.p)} mm (${SIGN(n.pAnom, 0)} mm vs normal)</title></rect>`;
+      svg += `<rect x="${(cx + 1).toFixed(1)}" y="${(pad.t + ih - hD).toFixed(1)}" width="10" height="${Math.max(0, hD).toFixed(1)}" rx="2" fill="#f97316" opacity=".9"><title>${n.year}: ${n.deaths.toLocaleString()} reported deaths in ${n.events} curated events</title></rect>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" font-weight="${state.histYear === String(n.year) ? '800' : '600'}" fill="${state.histYear === String(n.year) ? '#c81e3a' : '#64748b'}">${n.year}</text>`;
+    });
+    const ptsA = nat.map((n, i) => `${x(i).toFixed(1)},${yA(n.tAnom).toFixed(1)}`).join(' ');
+    svg += `<polyline points="${ptsA}" fill="none" stroke="#c81e3a" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+    nat.forEach((n, i) => {
+      svg += `<circle cx="${x(i).toFixed(1)}" cy="${yA(n.tAnom).toFixed(1)}" r="3.6" fill="#fff" stroke="#c81e3a" stroke-width="2"><title>${n.year}: temperature ${fmt(n.t)} °C, anomaly ${SIGN(n.tAnom)} °C</title></circle>`;
+    });
+    const aqPts = nat.filter((n) => n.aq !== null).map((n, i) => `${x(i).toFixed(1)},${yAQ(n.aq).toFixed(1)}`).join(' ');
+    if (aqPts) svg += `<polyline points="${aqPts}" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-dasharray="5 3"/>`;
+    nat.forEach((n, i) => {
+      if (n.aq === null) return;
+      svg += `<circle cx="${x(i).toFixed(1)}" cy="${yAQ(n.aq).toFixed(1)}" r="4.2" fill="#7c3aed" stroke="#fff" stroke-width="1.5"><title>${n.year}: annual PM2.5 ${fmt(n.aq)} µg/m³, winter ${fmt(n.aqW)} µg/m³</title></circle>`;
+    });
+    svg += `<text x="6" y="13" font-size="9.5" fill="#dc2626">T anomaly °C</text><text x="${W - 62}" y="13" font-size="9.5" fill="#7c3aed">PM2.5 µg/m³</text></svg>`;
+    $('#hist-compare-chart').innerHTML = svg;
+
+    $('#hist-year-body').innerHTML = nat.map((n) => `<tr>
+      <td class="district-cell">${n.year}</td>
+      <td class="num">${fmt(n.t)}</td>
+      <td class="num ${deltaClass(n.tAnom)}">${SIGN(n.tAnom)}</td>
+      <td class="num">${fmt(n.p, 0)}</td>
+      <td class="num ${deltaClass(n.pAnom)}">${SIGN(n.pAnom, 0)}</td>
+      <td class="num">${fmt(n.aq)}</td>
+      <td class="num">${fmt(n.aqW)}</td>
+      <td class="num">${n.events}</td>
+      <td class="num">${n.deaths ? n.deaths.toLocaleString() : '—'}</td>
+      <td class="num">${n.weatherEvents}</td>
+      <td class="num">${n.pollutionEvents}</td>
+    </tr>`).join('');
+  }
+
+  function renderHistoryDistrict() {
+    const d = byId(state.histDistrict) || byId('NP0327');
+    if (!d) return;
+    const agg = histAgg.get(d.id);
+    $('#hist-district-name').textContent = `${d.name} (${d.nameNe})`;
+    $('#hist-district-select').value = d.id;
+
+    // mini chart: rainfall anomaly bars + temperature anomaly line + PM2.5 dots
+    const W = 760, H = 215, pad = { l: 42, r: 46, t: 16, b: 30 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const yrs = HIST_YEARS;
+    const rows = yrs.map((y) => ({ y, ...agg.years[y] }));
+    const tAnoms = rows.map((r) => r.tAnom).filter((v) => v !== null);
+    const minA = Math.floor((Math.min(...tAnoms, 0) - 0.4) * 2) / 2;
+    const maxA = Math.ceil((Math.max(...tAnoms, 0) + 0.4) * 2) / 2;
+    const maxPct = Math.max(140, ...rows.map((r) => Math.abs(r.pPct || 0))) * 1.1;
+    const colW = iw / rows.length;
+    const x = (i) => pad.l + (i + 0.5) * colW;
+    const yA = (v) => pad.t + ih - ((v - minA) / (maxA - minA)) * ih;
+    const yP = (v) => pad.t + ih / 2 - (v / maxPct) * (ih / 2);
+
+    let svg = `<svg class="climate-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="District annual climate anomalies and air quality">`;
+    svg += `<line x1="${pad.l}" y1="${(pad.t + ih / 2).toFixed(1)}" x2="${W - pad.r}" y2="${(pad.t + ih / 2).toFixed(1)}" stroke="#cbd5e1" stroke-width="1.2"/>`;
+    for (let k = 0; k <= 4; k++) {
+      const y = pad.t + ih * k / 4;
+      const av = maxA - (maxA - minA) * k / 4;
+      svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3"/>`;
+      svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="9.5" fill="#dc2626">${SIGN(av, 1)}°</text>`;
+      svg += `<text x="${W - pad.r + 6}" y="${y + 4}" font-size="9.5" fill="#7c3aed">${Math.round(70 * (4 - k) / 4)}</text>`;
+    }
+    rows.forEach((r, i) => {
+      const cx = x(i), zero = pad.t + ih / 2;
+      const h = (r.pPct - 100) / maxPct * (ih / 2);
+      svg += `<rect x="${(cx - 9).toFixed(1)}" y="${(h >= 0 ? zero - h : zero).toFixed(1)}" width="18" height="${Math.abs(h).toFixed(1)}" rx="2" fill="${h >= 0 ? '#7dd3fc' : '#fcd34d'}" opacity=".85"><title>${r.y}: rainfall ${fmt(r.p, 0)} mm (${SIGN(r.pPct - 100, 0)}% vs normal)</title></rect>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">${r.y}</text>`;
+    });
+    svg += `<polyline points="${rows.map((r, i) => `${x(i).toFixed(1)},${yA(r.tAnom).toFixed(1)}`).join(' ')}" fill="none" stroke="#c81e3a" stroke-width="2.6" stroke-linejoin="round"/>`;
+    rows.forEach((r, i) => {
+      svg += `<circle cx="${x(i).toFixed(1)}" cy="${yA(r.tAnom).toFixed(1)}" r="3.3" fill="#fff" stroke="#c81e3a" stroke-width="2"><title>${r.y}: T ${fmt(r.t)} °C, anomaly ${SIGN(r.tAnom)} °C</title></circle>`;
+      if (r.aq !== null) {
+        svg += `<circle cx="${x(i).toFixed(1)}" cy="${(pad.t + ih - r.aq / 70 * ih).toFixed(1)}" r="4" fill="#7c3aed" stroke="#fff" stroke-width="1.5"><title>${r.y}: PM2.5 ${fmt(r.aq)} µg/m³</title></circle>`;
+      }
+    });
+    svg += `<text x="5" y="11" font-size="9" fill="#dc2626">T anomaly °C</text><text x="${W - 58}" y="11" font-size="9" fill="#7c3aed">PM2.5</text></svg>`;
+    $('#hist-district-chart').innerHTML = `<div class="chart-wrap">${svg}</div>
+      <div class="chart-legend">
+        <span class="chart-key"><i style="background:#7dd3fc"></i>Wetter than normal (rain %)</span>
+        <span class="chart-key"><i style="background:#fcd34d"></i>Drier than normal</span>
+        <span class="chart-key"><i class="line" style="background:#c81e3a"></i>Temperature anomaly (°C)</span>
+        <span class="chart-key"><i style="background:#7c3aed;border-radius:50%"></i>Annual PM2.5 (µg/m³, 2023+)</span>
+      </div>`;
+
+    const evs = HIST.events.filter((e) => e.districts.includes(d.id));
+    const first = agg.years[2010], last = agg.years[2025];
+    const warmChange = r1(last.t - first.t);
+    const deaths = evs.reduce((a, e) => a + (e.deaths || 0), 0);
+    $('#hist-district-stats').innerHTML = `
+      <div class="stat-box"><div class="stat-label">Warming 2010 → 2025</div><div class="stat-val ${deltaClass(warmChange)}">${SIGN(warmChange)} °C</div><div class="stat-sub">Mean annual T ${fmt(first.t)} → ${fmt(last.t)} °C</div></div>
+      <div class="stat-box"><div class="stat-label">Recent warming</div><div class="stat-val ${deltaClass(agg.warmTrend)}">${SIGN(agg.warmTrend)} °C</div><div class="stat-sub">2021–25 vs 2010–14 · normal ${fmt(d.climate.meanT)} °C</div></div>
+      <div class="stat-box"><div class="stat-label">Events affecting district</div><div class="stat-val">${evs.length}</div><div class="stat-sub">${fmt(deaths, 0)} reported national deaths across those events</div></div>
+      <div class="stat-box"><div class="stat-label">Air quality (2024 / 2025)</div><div class="stat-val">${fmt(agg.years[2024].aq)} / ${fmt(agg.years[2025].aq)}</div><div class="stat-sub">Annual mean PM2.5 µg/m³ · CAMS</div></div>`;
+    $('#hist-district-events').innerHTML = evs.length
+      ? `<div class="legend-title" style="width:100%;margin:4px 0 0">Documented events affecting ${esc(d.name)} — click to inspect</div>` +
+        evs.map((e) => `<button type="button" class="hist-event-chip" data-event="${e.id}"><span style="color:${typeInfo(e.type).color}">●</span> ${e.year} · ${esc(e.name)}</button>`).join('')
+      : '<div class="legend-title" style="width:100%;margin:4px 0 0">No curated major events recorded for this district in 2010–2025.</div>';
+
+    $('#hist-district-body').innerHTML = rows.map((r) => {
+      const dEv = evs.filter((e) => e.year === r.y);
+      return `<tr>
+        <td class="district-cell">${r.y}</td>
+        <td class="num">${fmt(r.t)}</td>
+        <td class="num ${deltaClass(r.tAnom)}">${SIGN(r.tAnom)}</td>
+        <td class="num">${fmt(r.p, 0)}</td>
+        <td class="num ${deltaClass(r.pAnom)}">${SIGN(r.pAnom, 0)}</td>
+        <td class="num">${fmt(r.aq)}</td>
+        <td>${dEv.length ? dEv.map((e) => `<button type="button" class="hist-event-chip" data-event="${e.id}" title="${esc(e.name)}">${esc(typeInfo(e.type).label)} · ${e.id}</button>`).join(' ') : '<span style="color:#94a3b8">—</span>'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportHistoryCSV() {
+    const header = ['Year', 'Event ID', 'Event type', 'Event name', 'Start', 'End', 'Days', 'Reported deaths (national)',
+      'Climate link', 'District ID', 'District', 'Province', 'Event rainfall (mm)', 'Expected rainfall (mm)',
+      'Rainfall % of normal', 'Event mean Tmax (C)', 'District annual mean T (C)', 'District T anomaly (C)',
+      'District annual rain (mm)', 'District PM2.5 (ug/m3)'];
+    const lines = [header.join(',')];
+    filteredHistoryEvents().forEach((e) => {
+      eventWeatherRows(e).forEach((r) => {
+        const y = histAgg.get(r.d.id) && histAgg.get(r.d.id).years[e.year];
+        const cells = [e.year, e.id, e.type, e.name, e.start, e.end, e.weather.days, e.deaths,
+          e.climateLink, r.d.id, r.d.name, r.d.province, r.rain, r.expected, r.ratio, r.tmax,
+          y ? y.t : null, y ? y.tAnom : null, y ? y.p : null, y ? y.aq : null];
+        lines.push(cells.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(','));
+      });
+    });
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'nepal-history-district-year.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
   /* ---------- Tabs & clock ---------- */
   function switchTab(name) {
     state.tab = name;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + name));
     if (name === 'dashboard') renderMap();
+    if (name === 'history') renderHistory();
   }
   function initTabs() {
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
@@ -966,6 +1595,7 @@
     initMap();
     initDirectory();
     initDatabase();
+    initHistory();
     loadCache();
     renderAll();
     $('#refresh-btn').addEventListener('click', () => fetchLive(true));

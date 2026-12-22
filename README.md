@@ -124,6 +124,7 @@ To regenerate the district map, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-map.ps1
+powershell -ExecutionPolicy Bypass -File scripts\build-history.ps1
 ```
 
 ## Project Goal
