@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="District-wise present weather and long-term climate of Nepal, powered by a local 77-district database and live Open-Meteo data.">
+  <title>Nepal Weather &amp; Climate — District-wise Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="flag-stripe" aria-hidden="true"><span class="red"></span><span class="blue"></span></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <path d="M3 31 L12 14 L18 23 L24 9 L37 31 Z" fill="#f8fafc" opacity=".95"/>
+            <path d="M24 9 L29 19 L26 18 L24 21 L22 18 L19 19 Z" fill="#c81e3a"/>
+            <path d="M3 31 L12 14 L18 23 L24 9 L37 31" stroke="#93c5fd" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Nepal Weather &amp; Climate</h1>
+          <p class="brand-sub" lang="ne">नेपाल मौसम तथा जलवायु · ७७ जिल्ला</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="npt-clock" title="Nepal Standard Time (UTC+5:45)">
+          <span class="clock-label">Nepal Time</span>
+          <strong id="npt-time">--:--:--</strong>
+          <span id="npt-date" class="clock-date"></span>
+        </div>
+        <span id="live-status" class="status-pill status-loading"><span class="dot"></span> Connecting…</span>
+        <button id="refresh-btn" class="btn btn-light" type="button" title="Fetch latest conditions for all 77 districts">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5V7h-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Sections">
+      <div class="wrap tab-list">
+        <button class="tab active" data-tab="dashboard" type="button">Weather &amp; Map</button>
+        <button class="tab" data-tab="directory" type="button">All 77 Districts</button>
+        <button class="tab" data-tab="atlas" type="button">Climate Atlas</button>
+        <button class="tab" data-tab="database" type="button">Database</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap main-content">
+    <div id="alert-banner" class="alert-banner hidden" role="status"></div>
+
+    <!-- ============ TAB: DASHBOARD ============ -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card"><span class="kpi-label">Mean temperature now</span><strong class="kpi-value" id="kpi-mean">—</strong><span class="kpi-sub">Across all 77 districts</span></div>
+        <div class="kpi-card"><span class="kpi-label">Warmest district now</span><strong class="kpi-value" id="kpi-hot">—</strong><span class="kpi-sub" id="kpi-hot-sub">—</span></div>
+        <div class="kpi-card"><span class="kpi-label">Coldest district now</span><strong class="kpi-value" id="kpi-cold">—</strong><span class="kpi-sub" id="kpi-cold-sub">—</span></div>
+        <div class="kpi-card"><span class="kpi-label">Rainfall right now</span><strong class="kpi-value" id="kpi-rain">—</strong><span class="kpi-sub" id="kpi-rain-sub">—</span></div>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Left: interactive district map -->
+        <div class="card map-card">
+          <div class="card-head">
+            <div>
+              <h2>District Map of Nepal</h2>
+              <p class="card-desc">Click a district to view its live weather &amp; climate normals</p>
+            </div>
+            <div class="segmented" id="map-mode" role="group" aria-label="Map colouring">
+              <button type="button" class="seg active" data-mode="temp">Temp now</button>
+              <button type="button" class="seg" data-mode="rain">Annual rain</button>
+              <button type="button" class="seg" data-mode="koppen">Climate</button>
+            </div>
+          </div>
+
+          <div class="map-toolbar">
+            <div class="province-chips" id="province-chips"></div>
+            <div class="map-tools">
+              <select id="map-jump" class="input select map-jump" aria-label="Jump to district"><option value="">Jump to district…</option></select>
+              <button type="button" class="icon-btn" id="map-hq-toggle" title="Toggle district HQ dots" aria-pressed="true">◎</button>
+              <button type="button" class="icon-btn" id="map-label-toggle" title="Toggle district labels" aria-pressed="false">Aa</button>
+            </div>
+          </div>
+
+          <div class="map-stage" id="map-stage">
+            <svg id="nepal-map" viewBox="0 0 800 460" role="img" aria-label="Interactive map of Nepal's 77 districts">
+              <defs>
+                <radialGradient id="map-glow" cx="50%" cy="45%" r="65%">
+                  <stop offset="0%" stop-color="#fffbeb"/>
+                  <stop offset="55%" stop-color="#e0f2fe"/>
+                  <stop offset="100%" stop-color="#bae6fd"/>
+                </radialGradient>
+                <filter id="map-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.16"/>
+                </filter>
+                <filter id="map-hover-glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#f59e0b" flood-opacity="0.95"/>
+                </filter>
+              </defs>
+              <rect x="0" y="0" width="800" height="460" fill="url(#map-glow)"/>
+              <g id="map-viewport">
+                <g id="map-paths" filter="url(#map-shadow)"></g>
+                <g id="map-hq"></g>
+                <g id="map-labels"></g>
+              </g>
+            </svg>
+            <div class="map-compass" aria-hidden="true"><span>N</span><i></i></div>
+            <div class="zoom-controls" role="group" aria-label="Map zoom">
+              <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+              <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+              <button type="button" id="zoom-reset" title="Reset view" aria-label="Reset view">⟲</button>
+            </div>
+            <div class="map-hint" id="map-hint">Scroll to zoom · drag to pan · click a district</div>
+            <div id="map-tooltip" class="map-tooltip hidden"></div>
+          </div>
+
+          <div class="map-legend" id="map-legend"></div>
+        </div>
+
+        <!-- Right: district detail -->
+        <div class="detail-column" id="detail-panel">
+          <!-- rendered by app.js -->
+        </div>
+      </div>
+
+      <div class="card quick-rank-card">
+        <div class="card-head">
+          <div>
+            <h2>Live conditions across provinces</h2>
+            <p class="card-desc">Average current temperature and precipitation by province</p>
+          </div>
+        </div>
+        <div id="province-live-grid" class="province-live-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB: DIRECTORY ============ -->
+    <section id="tab-directory" class="tab-panel">
+      <div class="card">
+        <div class="card-head wrap-head">
+          <div>
+            <h2>All 77 Districts — Live Weather &amp; Climate Normals</h2>
+            <p class="card-desc">Click any column header to sort · click a district row to open its dashboard</p>
+          </div>
+          <div class="toolbar">
+            <input id="dir-search" class="input" type="search" placeholder="Search district or Nepali name…" aria-label="Search districts">
+            <select id="dir-province" class="input select" aria-label="Filter by province"></select>
+            <button id="export-csv" class="btn btn-outline" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="directory-table">
+            <thead>
+              <tr>
+                <th data-sort="name" class="sortable">District <span class="sort-ind"></span></th>
+                <th data-sort="province" class="sortable">Province <span class="sort-ind"></span></th>
+                <th data-sort="liveT" class="sortable">Now (°C) <span class="sort-ind"></span></th>
+                <th>Condition</th>
+                <th data-sort="humidity" class="sortable">Humidity <span class="sort-ind"></span></th>
+                <th data-sort="wind" class="sortable">Wind (km/h) <span class="sort-ind"></span></th>
+                <th data-sort="meanT" class="sortable">Normal T (°C) <span class="sort-ind"></span></th>
+                <th data-sort="totalP" class="sortable">Annual rain (mm) <span class="sort-ind"></span></th>
+                <th data-sort="koppen" class="sortable">Zone <span class="sort-ind"></span></th>
+              </tr>
+            </thead>
+            <tbody id="directory-body"></tbody>
+          </table>
+        </div>
+        <p class="table-foot" id="directory-count"></p>
+      </div>
+    </section>
+
+    <!-- ============ TAB: CLIMATE ATLAS ============ -->
+    <section id="tab-atlas" class="tab-panel">
+      <div class="atlas-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>National monthly climate</h2>
+              <p class="card-desc">25-year average (2001–2025) across all 77 district centres</p>
+            </div>
+          </div>
+          <div id="national-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Provincial climate comparison</h2>
+              <p class="card-desc">Mean annual temperature &amp; rainfall by province</p>
+            </div>
+          </div>
+          <div id="province-chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Province climate summary</h2>
+            <p class="card-desc">Gridded long-term normals from the district database</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Province</th><th>Districts</th><th>Avg normal temp</th><th>Avg annual rain</th><th>Wettest district</th><th>Coldest district</th><th>Dominant climate</th></tr></thead>
+            <tbody id="atlas-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB: DATABASE ============ -->
+    <section id="tab-database" class="tab-panel">
+      <div class="db-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>District Database</h2>
+              <p class="card-desc">Local dataset bundled with this website — no server or API key needed</p>
+            </div>
+            <a class="btn btn-outline" href="data/nepal-districts.json" download="nepal-districts.json">Download JSON</a>
+          </div>
+          <dl id="db-meta" class="meta-list"></dl>
+          <h3 class="sub-heading">Schema</h3>
+          <div class="table-scroll">
+            <table class="data-table compact">
+              <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>id</code></td><td>string</td><td>Official administrative district code (e.g. NP0327)</td></tr>
+                <tr><td><code>name</code> / <code>nameNe</code></td><td>string</td><td>District name in English and Nepali (Devanagari)</td></tr>
+                <tr><td><code>province</code> / <code>provinceNe</code></td><td>string</td><td>Province name in English and Nepali</td></tr>
+                <tr><td><code>lat</code> / <code>lon</code></td><td>number</td><td>District administrative headquarters coordinates</td></tr>
+                <tr><td><code>elev</code></td><td>number</td><td>MERRA-2 model grid-cell mean elevation (m)</td></tr>
+                <tr><td><code>climate.t[12]</code></td><td>number[]</td><td>Monthly mean 2 m air temperature, Jan–Dec (°C)</td></tr>
+                <tr><td><code>climate.p[12]</code></td><td>number[]</td><td>Monthly total precipitation, Jan–Dec (mm)</td></tr>
+                <tr><td><code>climate.koppen</code></td><td>string</td><td>Simplified Köppen climate classification code</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Record inspector</h2>
+              <p class="card-desc">Raw database record for the selected district</p>
+            </div>
+            <select id="db-record-select" class="input select" aria-label="Select district record"></select>
+          </div>
+          <pre id="db-record" class="code-block"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Live weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Climate normals (2001–2025): <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER / MERRA-2</a> · District names &amp; coordinates: <a href="https://github.com/open-admin-data/nepal-administrative-divisions" target="_blank" rel="noopener">Open Admin Data</a> (CC-BY-4.0) · Boundaries: <a href="https://localboundries.oknp.org/" target="_blank" rel="noopener">LocalBoundaries</a></p>
+      <p class="footer-note">Gridded reanalysis climate (~0.5°) smooths complex mountain terrain; actual local conditions vary strongly with elevation and aspect. Present weather is for each district's administrative centre.</p>
+    </div>
+  </footer>
+
+  <script src="data/nepal-districts.js"></script>
+  <script src="data/nepal-map.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
